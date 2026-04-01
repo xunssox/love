@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 연애 스타일 퀴즈</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --secondary-color: #feca57;
+            --bg-color: #fff5f5;
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #quiz-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        h1 { color: var(--primary-color); margin-bottom: 1.5rem; }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 10px;
+            background-color: #f0f0f0;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .btn:hover { background-color: var(--primary-color); color: white; }
+
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .progress {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        #result { line-height: 1.6; }
+        .match-box {
+            background: #fdf1f1;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px dashed var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="start-screen">
+        <h1>💖 연애 스타일 퀴즈</h1>
+        <p>5개의 질문으로 나의 연애 성향을 알아보세요!</p>
+        <button class="btn" style="background: var(--primary-color); color: white;" onclick="startQuiz()">테스트 시작하기</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="progress-bar"><div class="progress" id="progress"></div></div>
+        <h2 id="question">질문 내용</h2>
+        <div id="answers"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2>당신의 연애 스타일은?</h2>
+        <h1 id="type-name" style="color: var(--primary-color);"></h1>
+        <p id="type-desc"></p>
+        <div class="match-box">
+            <strong>🤝 환상의 궁합:</strong> <span id="best-match"></span>
+        </div>
+        <button class="btn" onclick="location.reload()" style="margin-top: 20px;">다시 하기</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "주말 데이트, 당신이 선호하는 계획은?",
+            a: [
+                { text: "북적이는 핫플레이스와 맛집 탐방", score: 'E' },
+                { text: "조용한 카페나 집에서 넷플릭스 보기", score: 'I' }
+            ]
+        },
+        {
+            q: "연인이 갑자기 '나 우울해서 화분 샀어'라고 한다면?",
+            a: [
+                { text: "왜 우울해? 무슨 일 있었어? (감정 공감)", score: 'F' },
+                { text: "오 무슨 화분? 예쁘다! (팩트 집중)", score: 'T' }
+            ]
+        },
+        {
+            q: "기념일을 앞둔 당신의 모습은?",
+            a: [
+                { text: "일주일 전부터 식당 예약과 선물을 준비한다", score: 'J' },
+                { text: "그날 기분에 맞춰 가고 싶은 곳을 정한다", score: 'P' }
+            ]
+        },
+        {
+            q: "연인과 싸웠을 때 당신은?",
+            a: [
+                { text: "지금 당장 대화로 풀어야 직성이 풀린다", score: 'E' },
+                { text: "혼자 생각할 시간이 필요하다", score: 'I' }
+            ]
+        },
+        {
+            q: "연인이 '나 만약에...'라며 엉뚱한 질문을 한다면?",
+            a: [
+                { text: "진지하게 상상하며 같이 과몰입한다", score: 'N' },
+                { text: "그런 일은 안 일어나니까 걱정 마라고 한다", score: 'S' }
+            ]
+        }
+    ];
+
+    let currentIdx = 0;
+    let scores = { E: 0, I: 0, T: 0, F: 0, J: 0, P: 0, N: 0, S: 0 };
+
+    function startQuiz() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        document.getElementById('question').innerText = q.q;
+        const ansDiv = document.getElementById('answers');
+        ansDiv.innerHTML = '';
+        
+        q.a.forEach(ans => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = ans.text;
+            btn.onclick = () => nextQuestion(ans.score);
+            ansDiv.appendChild(btn);
+        });
+
+        document.getElementById('progress').style.width = ((currentIdx / questions.length) * 100) + '%';
+    }
+
+    function nextQuestion(score) {
+        scores[score]++;
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        // 간단한 결과 로직
+        let resultTitle = "";
+        let resultDesc = "";
+        let bestMatch = "";
+
+        if (scores.E >= scores.I && scores.F >= scores.T) {
+            resultTitle = "따뜻한 사랑꾼 (에너지 넘치는 공감형)";
+            resultDesc = "연인에게 애정 표현을 아끼지 않으며, 함께 시간을 보내는 것에서 에너지를 얻는 스타일이에요.";
+            bestMatch = "차분하지만 든든한 '생각 깊은 분석가'";
+        } else if (scores.I >= scores.E && scores.T >= scores.F) {
+            resultTitle = "자유로운 개인주의자 (독립적인 분석형)";
+            resultDesc = "서로의 사생활을 존중하는 쿨한 연애를 선호하며, 논리적인 대화가 통하는 상대에게 끌려요.";
+            bestMatch = "열정 가득한 '분위기 메이커'";
+        } else if (scores.J >= scores.P) {
+            resultTitle = "계획적인 갓생 연애 (안정 추구형)";
+            resultDesc = "안정적이고 예측 가능한 연애를 좋아하며, 신뢰를 가장 중요하게 생각하는 스타일입니다.";
+            bestMatch = "즉흥적이고 유연한 '모험가 스타일'";
+        } else {
+            resultTitle = "자유로운 영혼 (로맨틱한 즉흥형)";
+            resultDesc = "정해진 틀보다는 그때그때의 감정과 즐거움을 중요하게 생각하는 로맨티스트입니다.";
+            bestMatch = "중심을 잡아주는 '철저한 가이드'";
+        }
+
+        document.getElementById('type-name').innerText = resultTitle;
+        document.getElementById('type-desc').innerText = resultDesc;
+        document.getElementById('best-match').innerText = bestMatch;
+    }
+</script>
+
+</body>
+</html>
